@@ -192,6 +192,8 @@ class Token:
             cls._require_claim(payload, "sub")
             extra_fields = payload.keys() - {f.name for f in dataclasses.fields(cls)}
             extras = payload.setdefault("extras", {})
+            if not isinstance(extras, dict):
+                raise ImproperlyConfiguredException("extras must be a dict")
             for key in extra_fields:
                 extras[key] = payload.pop(key)
 
