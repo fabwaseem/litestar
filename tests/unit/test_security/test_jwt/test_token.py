@@ -393,6 +393,32 @@ def test_leeway_with_extras(reserved_claim: dict[str, Any]) -> None:
     assert "is a reserved key" in str(exc_info.value.__cause__)
 
 
+@pytest.mark.parametrize(
+    "extras",
+    [
+        pytest.param(None, id="None"),
+        pytest.param("not-a-dict", id="String"),
+        pytest.param(42, id="Integer"),
+        pytest.param(["a", "b"], id="List"),
+    ],
+)
+def test_decode_with_non_dict_extras_raises_not_authorized(extras: Any) -> None:
+    token_secret = secrets.token_hex()
+    raw_token = {
+        "sub": secrets.token_hex(),
+        "iat": (datetime.now(UTC) - timedelta(seconds=30)),
+        "exp": (datetime.now(UTC) + timedelta(seconds=30)),
+        "extras": extras,
+    }
+    encoded_token = jwt.encode(payload=raw_token, key=token_secret, algorithm="HS256")
+
+    with pytest.raises(NotAuthorizedException) as exc_info:
+        Token.decode(encoded_token=encoded_token, secret=token_secret, algorithm="HS256")
+
+    assert isinstance(exc_info.value.__cause__, ImproperlyConfiguredException)
+    assert "extras must be a dict" in str(exc_info.value.__cause__)
+
+
 def test_leeway_is_not_encoded_into_extras() -> None:
     token_secret = secrets.token_hex()
     token = Token(
